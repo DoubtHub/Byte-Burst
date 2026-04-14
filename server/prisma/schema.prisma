@@ -1,0 +1,143 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DEPT {
+  CSE
+  ECE
+  EE
+  ME
+  CE
+}
+
+enum YEAR {
+  FIRST
+  SECOND
+  THIRD
+  FINAL
+}
+
+enum SEX {
+  MALE
+  FEMALE
+}
+
+enum ROLE {
+  admin
+  user
+}
+
+enum SIZE {
+  S
+  M
+  L
+  XL
+  XXL
+}
+
+model User {
+  id              String   @id @default(cuid())
+  username        String?  @unique
+  name            String
+  roll            String   @unique
+  email           String   @unique
+  password        String // hashed
+  dept            DEPT?
+  year            YEAR?
+  sex             SEX?
+  whatsAppNo      String?
+  role            ROLE     @default(user)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  isActive        Boolean  @default(false)
+  isEmailVerified Boolean  @default(false)
+  TshirtSize      SIZE?    @default(M)
+
+  sessions      Session[]
+  otps          OTP[]
+  registrations Registration[]
+
+  @@unique([email, roll])
+  @@index([roll])
+  @@map("user")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  refreshToken String
+  createdAt    DateTime @default(now())
+  ipAddress    String?
+  userAgent    String?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String
+
+  @@unique([refreshToken])
+  @@index([userId])
+  @@map("session")
+}
+
+model OTP {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code      String // hased OTP
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("otp")
+}
+
+model Event {
+  id          String  @id
+  category    String // 'Hackathon' , 'CSS Warriors' ..
+  isTeamEvent Boolean @default(false)
+
+  registrations Registration[]
+  teams         Team[]
+
+  @@map("event")
+}
+
+model Registration {
+  id           String   @id @default(cuid())
+  userId       String
+  eventId      String
+  createdAt    DateTime @default(now())
+  isTeamLeader Boolean  @default(false)
+  teamId       String?
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+  team  Team? @relation(fields: [teamId], references: [id])
+
+  projectSubmissionLink    String?
+  submittedAt              DateTime?
+  isVerifiedForCertificate Boolean   @default(false) // ← add here
+
+  @@unique([userId, eventId])
+  @@map("registration")
+}
+
+model Team {
+  id       String @id @default(cuid())
+  teamName String
+  eventId  String
+
+  event   Event          @relation(fields: [eventId], references: [id])
+  members Registration[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([teamName, eventId])
+  @@map("team")
+}
